@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Anatomy MCQs Quiz</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --correct-bg: #dcfce7;
+            --correct-border: #16a34a;
+            --correct-text: #15803d;
+            --wrong-bg: #fee2e2;
+            --wrong-border: #dc2626;
+            --wrong-text: #b91c1c;
+            --skip-bg: #f3f4f6;
+            --skip-border: #9ca3af;
+            --skip-text: #4b5563;
+            --border-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        .quiz-container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 500px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            padding: 20px 16px;
+            margin-top: 8px;
+            margin-bottom: 24px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Mobile Header */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+
+        .quiz-header h1 {
+            font-size: 1.1rem;
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .progress {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            background: #e0e7ff;
+            color: #3730a3;
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+
+        /* Question Area */
+        .question-text {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            line-height: 1.4;
+        }
+
+        /* Options for Touch Mobile */
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .option-btn {
+            background: #ffffff;
+            border: 1.5px solid var(--border-color);
+            border-radius: 10px;
+            padding: 14px 14px;
+            text-align: left;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+            color: var(--text-main);
+            outline: none;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        .option-btn:active:not(:disabled) {
+            background-color: #eff6ff;
+            border-color: var(--primary);
+        }
+
+        .option-btn.selected {
+            border-color: var(--primary);
+            background-color: #eff6ff;
+            font-weight: 600;
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct-bg) !important;
+            border-color: var(--correct-border) !important;
+            color: var(--correct-text) !important;
+            font-weight: 600;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--wrong-bg) !important;
+            border-color: var(--wrong-border) !important;
+            color: var(--wrong-text) !important;
+            font-weight: 600;
+        }
+
+        /* Explanation Drawer */
+        .explanation-box {
+            background-color: #f8fafc;
+            border-left: 4px solid var(--primary);
+            padding: 12px 14px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .explanation-box.visible {
+            display: block;
+        }
+
+        .explanation-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        /* Mobile Controls */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-top: auto;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn:disabled {
+            background-color: #cbd5e1;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background-color: #f1f5f9;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-skip {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        /* Summary Dashboard */
+        .summary-container {
+            text-align: center;
+            display: none;
+        }
+
+        .summary-container.visible {
+            display: block;
+        }
+
+        .summary-title {
+            font-size: 1.5rem;
+            margin-bottom: 12px;
+            color: var(--text-main);
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: #eff6ff;
+            border: 5px solid var(--primary);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 16px auto;
+        }
+
+        .score-circle .percentage {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .score-circle .label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            padding: 12px 8px;
+            border-radius: 8px;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-card.correct-card {
+            border-color: var(--correct-border);
+            background-color: var(--correct-bg);
+            color: var(--correct-text);
+        }
+
+        .stat-card.wrong-card {
+            border-color: var(--wrong-border);
+            background-color: var(--wrong-bg);
+            color: var(--wrong-text);
+        }
+
+        .stat-card.skip-card {
+            border-color: var(--skip-border);
+            background-color: var(--skip-bg);
+            color: var(--skip-text);
+        }
+
+        .stat-num {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <!-- Active Quiz View -->
+        <div id="quiz-view">
+            <div class="quiz-header">
+                <h1>Anatomy MCQs</h1>
+                <div class="progress" id="progress-text">1 / 71</div>
+            </div>
+
+            <div class="question-text" id="question-text">Loading question...</div>
+
+            <div class="options-container" id="options-container">
+                <!-- Options rendered via JavaScript -->
+            </div>
+
+            <div class="explanation-box" id="explanation-box">
+                <div class="explanation-title" id="explanation-title">Result</div>
+                <div id="explanation-text">Explanation goes here.</div>
+            </div>
+
+            <!-- Navigation Bar -->
+            <div class="controls-grid">
+                <button class="btn btn-secondary" id="prev-btn"> Back</button>
+                <button class="btn btn-skip" id="skip-btn">Skip</button>
+                <button class="btn" id="next-btn">Next </button>
+            </div>
+        </div>
+
+        <!-- End Summary View -->
+        <div id="summary-view" class="summary-container">
+            <h2 class="summary-title">Quiz Summary</h2>
+            
+            <div class="score-circle">
+                <div class="percentage" id="score-percentage">0%</div>
+                <div class="label">Accuracy</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card correct-card">
+                    <div class="stat-num" id="correct-count">0</div>
+                    <div class="stat-label">Correct</div>
+                </div>
+                <div class="stat-card wrong-card">
+                    <div class="stat-num" id="wrong-count">0</div>
+                    <div class="stat-label">Wrong</div>
+                </div>
+                <div class="stat-card skip-card">
+                    <div class="stat-num" id="skipped-count">0</div>
+                    <div class="stat-label">Skipped</div>
+                </div>
+            </div>
+
+            <button class="btn" id="restart-btn" style="width: 100%; padding: 14px;">Restart Quiz</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                question: "Q1. Which artery is most commonly involved in pure motor hemiplegia due to an internal capsule infarct?",
+                options: ["A. Anterior cerebral artery", "B. Middle cerebral artery", "C. Lenticulostriate artery", "D. Posterior cerebral artery"],
+                answer: 2,
+                explanation: "The lenticulostriate arteries (branches of the MCA) supply the internal capsule and are frequently involved in lacunar strokes."
+            },
+            {
+                question: "Q2. The facial colliculus is formed by:",
+                options: ["A. Facial nucleus", "B. Abducens nucleus with looping facial nerve fibers", "C. Vestibular nuclei", "D. Hypoglossal nucleus"],
+                answer: 1,
+                explanation: "The facial colliculus is an elevation on the floor of the fourth ventricle produced by the abducens nucleus and the internal genu of the facial nerve."
+            },
+            {
+                question: "Q3. Which cranial nerve emerges from the dorsal aspect of the brainstem?",
+                options: ["A. Oculomotor", "B. Trochlear", "C. Trigeminal", "D. Abducens"],
+                answer: 1,
+                explanation: "The trochlear nerve is the only cranial nerve to emerge from the dorsal surface of the brainstem."
+            },
+            {
+                question: "Q4. A lesion of the optic chiasma most commonly causes:",
+                options: ["A. Homonymous hemianopia", "B. Monocular blindness", "C. Bitemporal hemianopia", "D. Quadrantanopia"],
+                answer: 2,
+                explanation: "Compression of the optic chiasma affects crossing nasal retinal fibers, producing bitemporal hemianopia."
+            },
+            {
+                question: "Q5. Which structure forms the roof of the fourth ventricle?",
+                options: ["A. Corpus callosum", "B. Tentorium cerebelli", "C. Superior and inferior medullary vela", "D. Thalamus"],
+                answer: 2,
+                explanation: "The roof of the fourth ventricle is formed by the superior and inferior medullary vela along with the cerebellum."
+            },
+            {
+                question: "Q6. The blood supply of the superolateral surface of the cerebral hemisphere is mainly from:",
+                options: ["A. Anterior cerebral artery", "B. Posterior cerebral artery", "C. Middle cerebral artery", "D. Basilar artery"],
+                answer: 2,
+                explanation: "The MCA supplies most of the lateral surface of the cerebral hemisphere and is a frequent PYQ topic."
+            },
+            {
+                question: "Q7. The dangerous area of the scalp is the:",
+                options: ["A. Skin", "B. Dense connective tissue", "C. Loose areolar tissue", "D. Pericranium"],
+                answer: 2,
+                explanation: "Loose areolar tissue allows spread of infection through emissary veins into intracranial venous sinuses."
+            },
+            {
+                question: "Q8. Which muscle is supplied by the vagus nerve instead of the hypoglossal nerve?",
+                options: ["A. Genioglossus", "B. Styloglossus", "C. Hyoglossus", "D. Palatoglossus"],
+                answer: 3,
+                explanation: "Palatoglossus receives motor fibers from the pharyngeal plexus via the vagus nerve."
+            },
+            {
+                question: "Q9. Which nerve lies within the cavernous sinus beside the internal carotid artery?",
+                options: ["A. Oculomotor", "B. Trochlear", "C. Ophthalmic", "D. Abducens"],
+                answer: 3,
+                explanation: "The abducens nerve passes through the sinus proper, while the others lie in the lateral wall."
+            },
+            {
+                question: "Q10. Kiesselbach's plexus is situated on the:",
+                options: ["A. Inferior turbinate", "B. Nasal septum", "C. Roof of nasal cavity", "D. Maxillary sinus"],
+                answer: 1,
+                explanation: "It is the commonest site of epistaxis and a repeatedly emphasized university topic."
+            },
+            {
+                question: "Q11. The rima glottidis is the space between:",
+                options: ["A. Vestibular folds", "B. Aryepiglottic folds", "C. Vocal folds", "D. Vocal processes"],
+                answer: 2,
+                explanation: "The rima glottidis is the opening between the true vocal folds."
+            },
+            {
+                question: "Q12. Which muscle elevates the mandible and also retracts it?",
+                options: ["A. Masseter", "B. Medial pterygoid", "C. Temporalis", "D. Lateral pterygoid"],
+                answer: 2,
+                explanation: "Posterior fibers of temporalis retract the mandible while the muscle elevates it."
+            },
+            {
+                question: "Q13. The carotid body is primarily a:",
+                options: ["A. Pressure receptor", "B. Pain receptor", "C. Chemoreceptor", "D. Thermoreceptor"],
+                answer: 2,
+                explanation: "It detects changes in oxygen, carbon dioxide, and blood pH."
+            },
+            {
+                question: "Q14. Injury to the recurrent laryngeal nerve commonly results in:",
+                options: ["A. Loss of taste", "B. Aphasia", "C. Hoarseness of voice", "D. Deafness"],
+                answer: 2,
+                explanation: "Paralysis of intrinsic laryngeal muscles produces hoarseness."
+            },
+            {
+                question: "Q15. Wrist drop is classically caused by injury to the:",
+                options: ["A. Median nerve", "B. Ulnar nerve", "C. Radial nerve", "D. Axillary nerve"],
+                answer: 2,
+                explanation: "Radial nerve injury paralyzes wrist extensors, producing wrist drop."
+            },
+            {
+                question: "Q16. The contents of the cubital fossa from lateral to medial are:",
+                options: ["A. Tendon–Artery–Nerve", "B. Nerve–Artery–Tendon", "C. Artery–Tendon–Nerve", "D. Tendon–Nerve–Artery"],
+                answer: 0,
+                explanation: "The order is TAN: biceps Tendon, brachial Artery, median Nerve."
+            },
+            {
+                question: "Q17. Which muscle initiates the first 15° of shoulder abduction?",
+                options: ["A. Deltoid", "B. Supraspinatus", "C. Infraspinatus", "D. Teres minor"],
+                answer: 1,
+                explanation: "Supraspinatus initiates abduction; deltoid continues it beyond approximately 15°."
+            },
+            {
+                question: "Q18. The brachial artery begins at the:",
+                options: ["A. Lower border of teres major", "B. Upper border of teres major", "C. Surgical neck of humerus", "D. Axillary apex"],
+                answer: 0,
+                explanation: "The axillary artery continues as the brachial artery at the lower border of teres major. This vessel is repeatedly tested in long-answer questions."
+            },
+            {
+                question: "Q19. Compression in the carpal tunnel most commonly affects the:",
+                options: ["A. Ulnar nerve", "B. Radial nerve", "C. Median nerve", "D. Musculocutaneous nerve"],
+                answer: 2,
+                explanation: "Median nerve compression produces thenar weakness and sensory loss in the lateral 3½ digits."
+            },
+            {
+                question: "Q20. Which muscle forms the lateral boundary of the anatomical snuff box?",
+                options: ["A. Extensor pollicis longus", "B. Extensor indicis", "C. Abductor pollicis longus and Extensor pollicis brevis", "D. Flexor pollicis longus"],
+                answer: 2,
+                explanation: "The lateral boundary is formed by the tendons of abductor pollicis longus and extensor pollicis brevis."
+            },
+            {
+                question: "Q21. The stylopharyngeus muscle is supplied by:",
+                options: ["A. Facial nerve", "B. Glossopharyngeal nerve", "C. Vagus nerve", "D. Hypoglossal nerve"],
+                answer: 1,
+                explanation: "Stylopharyngeus is the only muscle supplied by the glossopharyngeal nerve (CN IX)."
+            },
+            {
+                question: "Q22. The maxillary artery is a terminal branch of the:",
+                options: ["A. Facial artery", "B. External carotid artery", "C. Internal carotid artery", "D. Lingual artery"],
+                answer: 1,
+                explanation: "External carotid artery terminates into superficial temporal and maxillary arteries."
+            },
+            {
+                question: "Q23. The foramen rotundum transmits:",
+                options: ["A. Mandibular nerve", "B. Maxillary nerve", "C. Ophthalmic nerve", "D. Facial nerve"],
+                answer: 1,
+                explanation: "The maxillary division (V2) of the trigeminal nerve passes through the foramen rotundum."
+            },
+            {
+                question: "Q24. Which muscle opens the auditory (Eustachian) tube during swallowing?",
+                options: ["A. Tensor veli palatini", "B. Levator veli palatini", "C. Palatopharyngeus", "D. Salpingopharyngeus"],
+                answer: 0,
+                explanation: "Tensor veli palatini helps equalize middle ear pressure by opening the auditory tube."
+            },
+            {
+                question: "Q25. The parotid gland receives parasympathetic secretomotor fibers from:",
+                options: ["A. Facial nerve", "B. Glossopharyngeal nerve", "C. Vagus nerve", "D. Trigeminal nerve"],
+                answer: 1,
+                explanation: "Fibers arise from CN IX via the otic ganglion and auriculotemporal nerve."
+            },
+            {
+                question: "Q26. Which structure lies within the carotid sheath?",
+                options: ["A. Sympathetic trunk", "B. Recurrent laryngeal nerve", "C. Internal jugular vein", "D. Phrenic nerve"],
+                answer: 2,
+                explanation: "Carotid sheath contains the common/internal carotid artery, internal jugular vein, and vagus nerve."
+            },
+            {
+                question: "Q27. Bell's palsy results from paralysis of:",
+                options: ["A. Trigeminal nerve", "B. Facial nerve", "C. Glossopharyngeal nerve", "D. Accessory nerve"],
+                answer: 1,
+                explanation: "Lower motor neuron lesion of the facial nerve causes Bell's palsy."
+            },
+            {
+                question: "Q28. The cavernous sinus receives blood from the:",
+                options: ["A. Facial vein only", "B. Superior ophthalmic vein", "C. External jugular vein", "D. Retromandibular vein"],
+                answer: 1,
+                explanation: "Superior ophthalmic vein drains into the cavernous sinus and is clinically important in spread of infection."
+            },
+            {
+                question: "Q29. The pterion overlies the:",
+                options: ["A. Occipital lobe", "B. Middle meningeal artery", "C. Internal carotid artery", "D. Vertebral artery"],
+                answer: 1,
+                explanation: "Fracture at the pterion may rupture the anterior branch of the middle meningeal artery causing extradural hematoma."
+            },
+            {
+                question: "Q30. Which branch of the facial nerve supplies the orbicularis oculi?",
+                options: ["A. Buccal", "B. Marginal mandibular", "C. Temporal and zygomatic", "D. Cervical"],
+                answer: 2,
+                explanation: "Temporal and zygomatic branches innervate orbicularis oculi."
+            },
+            {
+                question: "Q31. Erb's palsy usually involves injury to:",
+                options: ["A. C8–T1", "B. C5–C6", "C. C7–C8", "D. T1–T2"],
+                answer: 1,
+                explanation: "Upper trunk injury (C5–C6) produces the \"waiter's tip\" deformity."
+            },
+            {
+                question: "Q32. The axillary nerve passes through the:",
+                options: ["A. Cubital tunnel", "B. Quadrangular space", "C. Triangular interval", "D. Carpal tunnel"],
+                answer: 1,
+                explanation: "Axillary nerve and posterior circumflex humeral artery pass through the quadrangular space."
+            },
+            {
+                question: "Q33. Which muscle is supplied by the musculocutaneous nerve?",
+                options: ["A. Triceps brachii", "B. Coracobrachialis", "C. Extensor carpi radialis", "D. Flexor carpi ulnaris"],
+                answer: 1,
+                explanation: "Musculocutaneous nerve supplies coracobrachialis, biceps brachii, and brachialis."
+            },
+            {
+                question: "Q34. Injury to the long thoracic nerve causes:",
+                options: ["A. Wrist drop", "B. Claw hand", "C. Winging of scapula", "D. Ape thumb"],
+                answer: 2,
+                explanation: "Paralysis of serratus anterior prevents fixation of the scapula."
+            },
+            {
+                question: "Q35. The radial pulse is commonly palpated:",
+                options: ["A. Medial to flexor carpi radialis tendon", "B. Lateral to flexor carpi radialis tendon", "C. Behind medial epicondyle", "D. In the cubital fossa"],
+                answer: 1,
+                explanation: "Radial artery is palpated lateral to the tendon of flexor carpi radialis at the wrist."
+            },
+            {
+                question: "Q36. Which epithelium lines the urinary bladder?",
+                options: ["A. Stratified squamous", "B. Transitional epithelium", "C. Simple cuboidal", "D. Pseudostratified columnar"],
+                answer: 1,
+                explanation: "Transitional epithelium (urothelium) permits stretching of the bladder."
+            },
+            {
+                question: "Q37. Osteocytes are located within:",
+                options: ["A. Haversian canals", "B. Canaliculi", "C. Lacunae", "D. Volkmann canals"],
+                answer: 2,
+                explanation: "Mature bone cells occupy lacunae and communicate through canaliculi."
+            },
+            {
+                question: "Q38. Which cartilage lacks a perichondrium?",
+                options: ["A. Hyaline cartilage of trachea", "B. Elastic cartilage", "C. Articular hyaline cartilage", "D. Costal cartilage"],
+                answer: 2,
+                explanation: "Articular cartilage has no perichondrium and receives nutrition by diffusion."
+            },
+            {
+                question: "Q39. Gastrulation results in the formation of:",
+                options: ["A. Two germ layers", "B. Three germ layers", "C. Neural tube", "D. Somites"],
+                answer: 1,
+                explanation: "Gastrulation forms ectoderm, mesoderm, and endoderm."
+            },
+            {
+                question: "Q40. The first functional organ to develop in the embryo is the:",
+                options: ["A. Brain", "B. Kidney", "C. Heart", "D. Liver"],
+                answer: 2,
+                explanation: "The primitive heart begins beating during the fourth week of development."
+            },
+            {
+                question: "Q41. The primary motor cortex is located in the:",
+                options: ["A. Postcentral gyrus", "B. Precentral gyrus", "C. Superior temporal gyrus", "D. Cingulate gyrus"],
+                answer: 1,
+                explanation: "The precentral gyrus (Brodmann area 4) contains the primary motor cortex responsible for voluntary movements."
+            },
+            {
+                question: "Q42. The cerebrospinal fluid is mainly produced by:",
+                options: ["A. Ependymal cells", "B. Choroid plexus", "C. Pia mater", "D. Arachnoid villi"],
+                answer: 1,
+                explanation: "The choroid plexus in the ventricles produces most of the CSF."
+            },
+            {
+                question: "Q43. Which nucleus gives rise to corticospinal fibers?",
+                options: ["A. Dentate nucleus", "B. Red nucleus", "C. Betz cells of motor cortex", "D. Vestibular nucleus"],
+                answer: 2,
+                explanation: "Large pyramidal (Betz) cells in the primary motor cortex contribute to the corticospinal tract."
+            },
+            {
+                question: "Q44. Occlusion of the anterior cerebral artery mainly affects:",
+                options: ["A. Upper limb", "B. Face", "C. Lower limb", "D. Visual cortex"],
+                answer: 2,
+                explanation: "ACA supplies the medial surface of the cerebral hemisphere containing the lower limb motor and sensory areas."
+            },
+            {
+                question: "Q45. Which cranial nerve carries parasympathetic fibers to the lacrimal gland?",
+                options: ["A. Trigeminal nerve", "B. Facial nerve", "C. Glossopharyngeal nerve", "D. Vagus nerve"],
+                answer: 1,
+                explanation: "Parasympathetic fibers originate from the facial nerve and reach the lacrimal gland via the pterygopalatine ganglion."
+            },
+            {
+                question: "Q46. The blood-brain barrier is absent in the:",
+                options: ["A. Cerebral cortex", "B. Pineal gland", "C. Internal capsule", "D. Corpus callosum"],
+                answer: 1,
+                explanation: "The pineal gland is one of the circumventricular organs lacking a typical blood-brain barrier."
+            },
+            {
+                question: "Q47. Kupffer cells are located in the:",
+                options: ["A. Kidney", "B. Liver", "C. Spleen", "D. Lung"],
+                answer: 1,
+                explanation: "Kupffer cells are macrophages lining the hepatic sinusoids."
+            },
+            {
+                question: "Q48. Which cells produce pulmonary surfactant?",
+                options: ["A. Type I pneumocytes", "B. Type II pneumocytes", "C. Alveolar macrophages", "D. Club cells"],
+                answer: 1,
+                explanation: "Type II alveolar cells secrete surfactant, reducing surface tension."
+            },
+            {
+                question: "Q49. The filtration barrier of the renal corpuscle includes all EXCEPT:",
+                options: ["A. Fenestrated endothelium", "B. Basement membrane", "C. Podocyte slit diaphragm", "D. Mesangial cells"],
+                answer: 3,
+                explanation: "Mesangial cells provide structural support but are not part of the filtration barrier."
+            },
+            {
+                question: "Q50. Which layer of the gastrointestinal tract contains Meissner's plexus?",
+                options: ["A. Mucosa", "B. Submucosa", "C. Muscularis externa", "D. Serosa"],
+                answer: 1,
+                explanation: "The submucosal (Meissner's) plexus regulates glandular secretion and blood flow."
+            },
+            {
+                question: "Q51. The endocrine portion of the pancreas is formed by:",
+                options: ["A. Acini", "B. Islets of Langerhans", "C. Intercalated ducts", "D. Centroacinar cells"],
+                answer: 1,
+                explanation: "Islets of Langerhans contain α, β, δ, and PP cells responsible for hormone secretion."
+            },
+            {
+                question: "Q52. Hassall's corpuscles are characteristic of the:",
+                options: ["A. Lymph node", "B. Spleen", "C. Thymus", "D. Tonsil"],
+                answer: 2,
+                explanation: "Hassall's corpuscles are found in the medulla of the thymus and are composed of epithelial reticular cells."
+            },
+            {
+                question: "Q53. The thyroid gland develops from:",
+                options: ["A. First pharyngeal pouch", "B. Floor of primitive pharynx", "C. Second pharyngeal arch", "D. Neural crest"],
+                answer: 1,
+                explanation: "The thyroid develops from an endodermal diverticulum at the foramen cecum."
+            },
+            {
+                question: "Q54. The thymus develops from the:",
+                options: ["A. First pharyngeal pouch", "B. Second pharyngeal pouch", "C. Third pharyngeal pouch", "D. Fourth pharyngeal pouch"],
+                answer: 2,
+                explanation: "The third pharyngeal pouch gives rise to the thymus and inferior parathyroid glands."
+            },
+            {
+                question: "Q55. Failure of fusion of the maxillary and medial nasal processes results in:",
+                options: ["A. Cleft lip", "B. Cleft palate", "C. Micrognathia", "D. Macroglossia"],
+                answer: 0,
+                explanation: "Cleft lip results from failure of fusion between the maxillary process and medial nasal prominence."
+            },
+            {
+                question: "Q56. The notochord primarily induces the development of:",
+                options: ["A. Placenta", "B. Neural tube", "C. Somites", "D. Heart"],
+                answer: 1,
+                explanation: "The notochord induces the overlying ectoderm to form the neural plate and neural tube."
+            },
+            {
+                question: "Q57. The upper one-third of the vagina develops from the:",
+                options: ["A. Urogenital sinus", "B. Müllerian ducts", "C. Wolffian ducts", "D. Cloaca"],
+                answer: 1,
+                explanation: "The upper part of the vagina is derived from the fused Müllerian (paramesonephric) ducts."
+            },
+            {
+                question: "Q58. The ductus arteriosus is derived from the:",
+                options: ["A. Third aortic arch", "B. Fourth aortic arch", "C. Left sixth aortic arch", "D. Right sixth aortic arch"],
+                answer: 2,
+                explanation: "The ductus arteriosus develops from the distal part of the left sixth aortic arch."
+            },
+            {
+                question: "Q59. A patient cannot abduct the arm beyond 15°. Which muscle is most likely paralyzed?",
+                options: ["A. Deltoid", "B. Supraspinatus", "C. Infraspinatus", "D. Teres major"],
+                answer: 0,
+                explanation: "Supraspinatus initiates the first 15° of abduction; the deltoid is responsible for abduction from 15° to about 90°."
+            },
+            {
+                question: "Q60. A patient develops an extradural hematoma after a fracture at the pterion. Which artery is most likely torn?",
+                options: ["A. Superficial temporal artery", "B. Middle meningeal artery", "C. Maxillary artery", "D. Facial artery"],
+                answer: 1,
+                explanation: "The anterior branch of the middle meningeal artery runs deep to the pterion and is vulnerable in fractures at this site."
+            },
+            {
+                question: "Q61. A patient presents with inability to abduct the arm beyond 15°, weakness of lateral rotation, and loss of sensation over the \"regimental badge\" area. Which part of the brachial plexus is most likely injured?",
+                options: ["A. Upper trunk (C5–C6)", "B. Posterior cord", "C. Lateral cord", "D. Medial cord"],
+                answer: 1,
+                explanation: "Posterior cord gives rise to the axillary and radial nerves. Injury explains deltoid paralysis (abduction >15°), teres minor weakness (lateral rotation), and sensory loss over the regimental badge."
+            },
+            {
+                question: "Q62. Occlusion of the anterior inferior cerebellar artery (AICA) is most likely to damage which cranial nerve because of its close anatomical relationship?",
+                options: ["A. CN III", "B. CN V", "C. CN VII", "D. CN XII"],
+                answer: 2,
+                explanation: "Facial nerve loops around the abducens nucleus at the facial colliculus and is closely related to AICA near the cerebellopontine angle."
+            },
+            {
+                question: "Q63. During surgical removal of a parotid tumor, the surgeon accidentally damages the marginal mandibular branch of the facial nerve. Which movement will be primarily affected?",
+                options: ["A. Elevation of upper lip", "B. Closure of eyelids", "C. Depression of lower lip", "D. Wrinkling of forehead"],
+                answer: 2,
+                explanation: "Marginal mandibular nerve supplies depressor anguli oris, depressor labii inferioris, and mentalis."
+            },
+            {
+                question: "Q64. Which embryological event immediately precedes neurulation?",
+                options: ["A. Implantation", "B. Gastrulation", "C. Fertilization", "D. Organogenesis"],
+                answer: 1,
+                explanation: "Gastrulation establishes the trilaminar germ disc. The notochord formed during gastrulation induces neurulation."
+            },
+            {
+                question: "Q65. A lesion involving the medial lemniscus in the brainstem will primarily affect:",
+                options: ["A. Pain and temperature", "B. Vision", "C. Fine touch, vibration, and proprioception", "D. Hearing"],
+                answer: 2,
+                explanation: "Dorsal column fibers decussate in the medulla and ascend as the medial lemniscus."
+            },
+            {
+                question: "Q66. Which retinal layer contains the cell bodies of bipolar neurons?",
+                options: ["A. Outer nuclear layer", "B. Inner nuclear layer", "C. Ganglion cell layer", "D. Pigment epithelium"],
+                answer: 1,
+                explanation: "Inner nuclear layer contains bipolar, horizontal, amacrine, and Müller cells."
+            },
+            {
+                question: "Q67. Which pharyngeal arch gives rise to the muscles of facial expression?",
+                options: ["A. First", "B. Second", "C. Third", "D. Fourth"],
+                answer: 1,
+                explanation: "The second (hyoid) arch forms the muscles of facial expression and is supplied by the facial nerve."
+            },
+            {
+                question: "Q68. Which histological feature best distinguishes the thyroid gland from other endocrine glands?",
+                options: ["A. Sinusoids", "B. Follicles containing colloid", "C. Chromaffin cells", "D. Cords of endocrine cells"],
+                answer: 1,
+                explanation: "The thyroid is the only endocrine gland that stores its hormone extracellularly in colloid."
+            },
+            {
+                question: "Q69. A patient has thrombosis of the cavernous sinus. Which cranial nerve is usually affected first because of its position within the sinus?",
+                options: ["A. Oculomotor nerve", "B. Trochlear nerve", "C. Ophthalmic nerve", "D. Abducens nerve"],
+                answer: 3,
+                explanation: "Unlike CN III, IV, and V1 in the lateral wall, the abducens nerve runs freely beside the internal carotid artery within the cavernous sinus, making it especially vulnerable."
+            },
+            {
+                question: "Q70. During development of the face, failure of fusion between the maxillary process and the lateral nasal process results in:",
+                options: ["A. Cleft lip", "B. Oblique facial cleft", "C. Median cleft lip", "D. Cleft palate"],
+                answer: 1,
+                explanation: "An oblique facial cleft extends from the upper lip toward the medial canthus due to failure of fusion between the maxillary and lateral nasal processes."
+            },
+            {
+                question: "Q71. Which statement regarding the facial colliculus is TRUE?",
+                options: ["A. It is formed by the facial nucleus.", "B. It lies on the floor of the third ventricle.", "C. It is produced by facial nerve fibers looping around the abducens nucleus.", "D. It lies in the midbrain."],
+                answer: 2,
+                explanation: "The facial colliculus is an elevation on the floor of the fourth ventricle, created by the internal genu of the facial nerve looping over the abducens nucleus. This is a classic integrated neuroanatomy concept and a frequent basis for university questions."
+            }
+        ];
+
+        // User answers track state: null = unanswered/skipped, number = chosen option index
+        let userAnswers = new Array(quizData.length).fill(null);
+        let currentQuestionIndex = 0;
+
+        // DOM Elements
+        const quizView = document.getElementById('quiz-view');
+        const summaryView = document.getElementById('summary-view');
+        const progressText = document.getElementById('progress-text');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const explanationBox = document.getElementById('explanation-box');
+        const explanationTitle = document.getElementById('explanation-title');
+        const explanationText = document.getElementById('explanation-text');
+        
+        const prevBtn = document.getElementById('prev-btn');
+        const skipBtn = document.getElementById('skip-btn');
+        const nextBtn = document.getElementById('next-btn');
+
+        const scorePercentage = document.getElementById('score-percentage');
+        const correctCountEl = document.getElementById('correct-count');
+        const wrongCountEl = document.getElementById('wrong-count');
+        const skippedCountEl = document.getElementById('skipped-count');
+        const restartBtn = document.getElementById('restart-btn');
+
+        function loadQuestion() {
+            const currentData = quizData[currentQuestionIndex];
+            const savedAnswer = userAnswers[currentQuestionIndex];
+
+            // Progress Header
+            progressText.textContent = `${currentQuestionIndex + 1} / ${quizData.length}`;
+            questionText.textContent = currentData.question;
+
+            // Nav Button States
+            prevBtn.disabled = (currentQuestionIndex === 0);
+            nextBtn.textContent = (currentQuestionIndex === quizData.length - 1) ? "Finish" : "Next";
+
+            // Render Options
+            optionsContainer.innerHTML = '';
+            explanationBox.classList.remove('visible');
+
+            currentData.options.forEach((optionStr, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = optionStr;
+                btn.onclick = () => selectOption(index);
+                optionsContainer.appendChild(btn);
+            });
+
+            // If user already answered this question previously
+            if (savedAnswer !== null) {
+                renderAnswerState(savedAnswer);
+            }
+        }
+
+        function selectOption(index) {
+            userAnswers[currentQuestionIndex] = index;
+            renderAnswerState(index);
+        }
+
+        function renderAnswerState(selectedIndex) {
+            const currentData = quizData[currentQuestionIndex];
+            const optionButtons = optionsContainer.children;
+
+            // Disable further clicks
+            for (let btn of optionButtons) {
+                btn.disabled = true;
+            }
+
+            if (selectedIndex === currentData.answer) {
+                optionButtons[selectedIndex].classList.add('correct');
+                explanationTitle.textContent = "Correct!";
+                explanationTitle.style.color = "var(--correct-text)";
+            } else {
+                optionButtons[selectedIndex].classList.add('wrong');
+                optionButtons[currentData.answer].classList.add('correct');
+                explanationTitle.textContent = "Incorrect";
+                explanationTitle.style.color = "var(--wrong-text)";
+            }
+
+            explanationText.textContent = currentData.explanation;
+            explanationBox.classList.add('visible');
+        }
+
+        // Navigation Handlers
+        prevBtn.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                loadQuestion();
+            }
+        });
+
+        skipBtn.addEventListener('click', () => {
+            if (currentQuestionIndex < quizData.length - 1) {
+                currentQuestionIndex++;
+                loadQuestion();
+            } else {
+                showSummary();
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentQuestionIndex < quizData.length - 1) {
+                currentQuestionIndex++;
+                loadQuestion();
+            } else {
+                showSummary();
+            }
+        });
+
+        function showSummary() {
+            let correct = 0;
+            let wrong = 0;
+            let skipped = 0;
+
+            userAnswers.forEach((ans, idx) => {
+                if (ans === null) {
+                    skipped++;
+                } else if (ans === quizData[idx].answer) {
+                    correct++;
+                } else {
+                    wrong++;
+                }
+            });
+
+            quizView.style.display = 'none';
+            summaryView.classList.add('visible');
+
+            const attempted = correct + wrong;
+            const accuracy = attempted > 0 ? Math.round((correct / quizData.length) * 100) : 0;
+
+            scorePercentage.textContent = `${accuracy}%`;
+            correctCountEl.textContent = correct;
+            wrongCountEl.textContent = wrong;
+            skippedCountEl.textContent = skipped;
+        }
+
+        restartBtn.addEventListener('click', () => {
+            userAnswers = new Array(quizData.length).fill(null);
+            currentQuestionIndex = 0;
+            summaryView.classList.remove('visible');
+            quizView.style.display = 'block';
+            loadQuestion();
+        });
+
+        // Initialize quiz
+        loadQuestion();
+    </script>
+</body>
+</html>
