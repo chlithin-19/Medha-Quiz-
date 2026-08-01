@@ -33,26 +33,40 @@
         }
 
         body {
-            background-color: var(--bg-color);
+            background-color: var(--card-bg);
             color: var(--text-main);
             display: flex;
             justify-content: center;
             align-items: flex-start;
-            min-height: 100vh;
-            padding: 12px;
+            height: 100vh;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
         }
 
         .quiz-container {
             background: var(--card-bg);
             width: 100%;
-            max-width: 500px;
-            border-radius: 16px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-            padding: 20px 16px;
-            margin-top: 8px;
-            margin-bottom: 24px;
+            max-width: 600px;
+            height: 100%;
             display: flex;
             flex-direction: column;
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+        }
+        
+        #quiz-view {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+        }
+        
+        .scrollable-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 16px 20px 16px;
         }
 
         /* Mobile Header */
@@ -61,8 +75,9 @@
             justify-content: space-between;
             align-items: center;
             border-bottom: 1px solid var(--border-color);
-            padding-bottom: 12px;
-            margin-bottom: 16px;
+            padding: 16px;
+            background-color: var(--card-bg);
+            z-index: 10;
         }
 
         .quiz-header h1 {
@@ -101,7 +116,7 @@
             background: #ffffff;
             border: 1.5px solid var(--border-color);
             border-radius: 10px;
-            padding: 14px 14px;
+            padding: 16px 14px; margin-bottom: 4px;
             text-align: left;
             font-size: 0.95rem;
             cursor: pointer;
@@ -162,23 +177,31 @@
         .controls-grid {
             display: grid;
             grid-template-columns: 1fr 1fr 1fr;
-            gap: 8px;
-            margin-top: auto;
+            gap: 12px;
+            padding: 16px;
+            background-color: var(--card-bg);
+            border-top: 1px solid var(--border-color);
+            box-shadow: 0 -4px 10px rgba(0,0,0,0.02);
+            padding-bottom: env(safe-area-inset-bottom, 16px);
         }
 
         .btn {
             background-color: var(--primary);
             color: white;
             border: none;
-            padding: 12px 8px;
-            font-size: 0.9rem;
+            padding: 14px 8px;
+            font-size: 1rem;
             font-weight: 600;
-            border-radius: 8px;
+            border-radius: 12px;
             cursor: pointer;
             text-align: center;
             display: flex;
             align-items: center;
             justify-content: center;
+            transition: opacity 0.2s;
+        }
+        .btn:active {
+            opacity: 0.8;
         }
 
         .btn:disabled {
@@ -203,6 +226,16 @@
         .summary-container {
             text-align: center;
             display: none;
+            flex-direction: column;
+            height: 100%;
+            overflow-y: auto;
+            padding: 24px 16px;
+        }
+        
+        #summary-buttons {
+            margin-top: auto;
+            padding-top: 24px;
+            padding-bottom: env(safe-area-inset-bottom, 16px);
         }
 
         .summary-container.visible {
@@ -289,19 +322,21 @@
         <!-- Active Quiz View -->
         <div id="quiz-view">
             <div class="quiz-header">
-                <h1>Anatomy MCQs</h1>
+                <h1 id="paper-title">Paper 1</h1>
                 <div class="progress" id="progress-text">1 / 71</div>
             </div>
+            
+            <div class="scrollable-area">
+                <div class="question-text" id="question-text" style="margin-top: 16px;">Loading question...</div>
 
-            <div class="question-text" id="question-text">Loading question...</div>
+                <div class="options-container" id="options-container">
+                    <!-- Options rendered via JavaScript -->
+                </div>
 
-            <div class="options-container" id="options-container">
-                <!-- Options rendered via JavaScript -->
-            </div>
-
-            <div class="explanation-box" id="explanation-box">
-                <div class="explanation-title" id="explanation-title">Result</div>
-                <div id="explanation-text">Explanation goes here.</div>
+                <div class="explanation-box" id="explanation-box">
+                    <div class="explanation-title" id="explanation-title">Result</div>
+                    <div id="explanation-text">Explanation goes here.</div>
+                </div>
             </div>
 
             <!-- Navigation Bar -->
@@ -336,7 +371,18 @@
                 </div>
             </div>
 
-            <button class="btn" id="restart-btn" style="width: 100%; padding: 14px;">Restart Quiz</button>
+            <div id="optional-stats-container" style="display: none; background: #fff7ed; border: 1px solid #fed7aa; padding: 12px; border-radius: 8px; margin-bottom: 20px;">
+                <h3 style="font-size: 1rem; color: #ea580c; margin-bottom: 8px;">Optional Section (Last 11 Qs)</h3>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <div>Attempted: <strong id="opt-attempted">0</strong></div>
+                    <div>Correct: <strong id="opt-correct" style="color: #16a34a;">0</strong></div>
+                    <div>Score: <strong id="opt-score">0%</strong></div>
+                </div>
+            </div>
+
+            <div id="summary-buttons">
+                <button class="btn" id="restart-btn" style="width: 100%; padding: 14px;">Restart Quiz</button>
+            </div>
         </div>
     </div>
 
@@ -703,66 +749,77 @@
                 explanation: "The anterior branch of the middle meningeal artery runs deep to the pterion and is vulnerable in fractures at this site."
             },
             {
+                isOptional: true,
                 question: "Q61. A patient presents with inability to abduct the arm beyond 15°, weakness of lateral rotation, and loss of sensation over the \"regimental badge\" area. Which part of the brachial plexus is most likely injured?",
                 options: ["A. Upper trunk (C5–C6)", "B. Posterior cord", "C. Lateral cord", "D. Medial cord"],
                 answer: 1,
                 explanation: "Posterior cord gives rise to the axillary and radial nerves. Injury explains deltoid paralysis (abduction >15°), teres minor weakness (lateral rotation), and sensory loss over the regimental badge."
             },
             {
+                isOptional: true,
                 question: "Q62. Occlusion of the anterior inferior cerebellar artery (AICA) is most likely to damage which cranial nerve because of its close anatomical relationship?",
                 options: ["A. CN III", "B. CN V", "C. CN VII", "D. CN XII"],
                 answer: 2,
                 explanation: "Facial nerve loops around the abducens nucleus at the facial colliculus and is closely related to AICA near the cerebellopontine angle."
             },
             {
+                isOptional: true,
                 question: "Q63. During surgical removal of a parotid tumor, the surgeon accidentally damages the marginal mandibular branch of the facial nerve. Which movement will be primarily affected?",
                 options: ["A. Elevation of upper lip", "B. Closure of eyelids", "C. Depression of lower lip", "D. Wrinkling of forehead"],
                 answer: 2,
                 explanation: "Marginal mandibular nerve supplies depressor anguli oris, depressor labii inferioris, and mentalis."
             },
             {
+                isOptional: true,
                 question: "Q64. Which embryological event immediately precedes neurulation?",
                 options: ["A. Implantation", "B. Gastrulation", "C. Fertilization", "D. Organogenesis"],
                 answer: 1,
                 explanation: "Gastrulation establishes the trilaminar germ disc. The notochord formed during gastrulation induces neurulation."
             },
             {
+                isOptional: true,
                 question: "Q65. A lesion involving the medial lemniscus in the brainstem will primarily affect:",
                 options: ["A. Pain and temperature", "B. Vision", "C. Fine touch, vibration, and proprioception", "D. Hearing"],
                 answer: 2,
                 explanation: "Dorsal column fibers decussate in the medulla and ascend as the medial lemniscus."
             },
             {
+                isOptional: true,
                 question: "Q66. Which retinal layer contains the cell bodies of bipolar neurons?",
                 options: ["A. Outer nuclear layer", "B. Inner nuclear layer", "C. Ganglion cell layer", "D. Pigment epithelium"],
                 answer: 1,
                 explanation: "Inner nuclear layer contains bipolar, horizontal, amacrine, and Müller cells."
             },
             {
+                isOptional: true,
                 question: "Q67. Which pharyngeal arch gives rise to the muscles of facial expression?",
                 options: ["A. First", "B. Second", "C. Third", "D. Fourth"],
                 answer: 1,
                 explanation: "The second (hyoid) arch forms the muscles of facial expression and is supplied by the facial nerve."
             },
             {
+                isOptional: true,
                 question: "Q68. Which histological feature best distinguishes the thyroid gland from other endocrine glands?",
                 options: ["A. Sinusoids", "B. Follicles containing colloid", "C. Chromaffin cells", "D. Cords of endocrine cells"],
                 answer: 1,
                 explanation: "The thyroid is the only endocrine gland that stores its hormone extracellularly in colloid."
             },
             {
+                isOptional: true,
                 question: "Q69. A patient has thrombosis of the cavernous sinus. Which cranial nerve is usually affected first because of its position within the sinus?",
                 options: ["A. Oculomotor nerve", "B. Trochlear nerve", "C. Ophthalmic nerve", "D. Abducens nerve"],
                 answer: 3,
                 explanation: "Unlike CN III, IV, and V1 in the lateral wall, the abducens nerve runs freely beside the internal carotid artery within the cavernous sinus, making it especially vulnerable."
             },
             {
+                isOptional: true,
                 question: "Q70. During development of the face, failure of fusion between the maxillary process and the lateral nasal process results in:",
                 options: ["A. Cleft lip", "B. Oblique facial cleft", "C. Median cleft lip", "D. Cleft palate"],
                 answer: 1,
                 explanation: "An oblique facial cleft extends from the upper lip toward the medial canthus due to failure of fusion between the maxillary and lateral nasal processes."
             },
             {
+                isOptional: true,
                 question: "Q71. Which statement regarding the facial colliculus is TRUE?",
                 options: ["A. It is formed by the facial nucleus.", "B. It lies on the floor of the third ventricle.", "C. It is produced by facial nerve fibers looping around the abducens nucleus.", "D. It lies in the midbrain."],
                 answer: 2,
@@ -770,8 +827,673 @@
             }
         ];
 
+        const paper2Data = [
+            {
+                "question": "Q1. The thoracic duct begins in the abdomen as the:",
+                "options": [
+                    "A. Cisterna chyli",
+                    "B. Lumbar trunk",
+                    "C. Intestinal trunk",
+                    "D. Azygos vein"
+                ],
+                "answer": 0,
+                "explanation": "The thoracic duct originates from the cisterna chyli at the level of L1\u2013L2 and ascends through the aortic hiatus."
+            },
+            {
+                "question": "Q2. Which structure crosses anterior to the root of the right lung?",
+                "options": [
+                    "A. Vagus nerve",
+                    "B. Phrenic nerve",
+                    "C. Azygos vein",
+                    "D. Thoracic duct"
+                ],
+                "answer": 1,
+                "explanation": "The phrenic nerve passes anterior to the root of both lungs, while the vagus nerve passes posterior."
+            },
+            {
+                "question": "Q3. The coronary sinus opens into the:",
+                "options": [
+                    "A. Left atrium",
+                    "B. Right atrium",
+                    "C. Right ventricle",
+                    "D. Pulmonary trunk"
+                ],
+                "answer": 1,
+                "explanation": "The coronary sinus drains most of the venous blood from the myocardium into the right atrium. It is a frequently tested KNRUHS topic."
+            },
+            {
+                "question": "Q4. The esophageal opening of the diaphragm lies at the vertebral level:",
+                "options": [
+                    "A. T8",
+                    "B. T10",
+                    "C. T12",
+                    "D. L1"
+                ],
+                "answer": 1,
+                "explanation": "T8 \u2013 Caval opening T10 \u2013 Esophageal hiatus T12 \u2013 Aortic hiatus"
+            },
+            {
+                "question": "Q5. Which nerve accompanies the superior epigastric vessels through the diaphragm?",
+                "options": [
+                    "A. Vagus nerve",
+                    "B. Greater splanchnic nerve",
+                    "C. Phrenic nerve",
+                    "D. Sympathetic trunk"
+                ],
+                "answer": 2,
+                "explanation": "The phrenic nerve passes through the diaphragm to supply its inferior surface."
+            },
+            {
+                "question": "Q6. Compression of the left recurrent laryngeal nerve is most likely caused by enlargement of:",
+                "options": [
+                    "A. Ascending aorta",
+                    "B. Pulmonary trunk",
+                    "C. Arch of aorta",
+                    "D. Superior vena cava"
+                ],
+                "answer": 2,
+                "explanation": "The left recurrent laryngeal nerve loops under the arch of the aorta near the ligamentum arteriosum."
+            },
+            {
+                "question": "Q7. Which structure forms the posterior boundary of the superior mediastinum?",
+                "options": [
+                    "A. Sternum",
+                    "B. Fibrous pericardium",
+                    "C. Thoracic vertebral bodies",
+                    "D. Pleura"
+                ],
+                "answer": 2,
+                "explanation": "Posteriorly, the superior mediastinum is bounded by T1\u2013T4 vertebral bodies."
+            },
+            {
+                "question": "Q8. The azygos vein arches over the:",
+                "options": [
+                    "A. Left lung root",
+                    "B. Right lung root",
+                    "C. Pulmonary trunk",
+                    "D. Descending aorta"
+                ],
+                "answer": 1,
+                "explanation": "The azygos vein arches over the root of the right lung before entering the superior vena cava. ABDOMEN & PELVIS (Q9\u201320)"
+            },
+            {
+                "question": "Q9. The bare area of the liver is directly related to the:",
+                "options": [
+                    "A. Stomach",
+                    "B. Right kidney",
+                    "C. Diaphragm",
+                    "D. Colon"
+                ],
+                "answer": 2,
+                "explanation": "The bare area lacks peritoneum and is in direct contact with the diaphragm."
+            },
+            {
+                "question": "Q10. Which part of the duodenum is crossed anteriorly by the superior mesenteric vessels?",
+                "options": [
+                    "A. First part",
+                    "B. Second part",
+                    "C. Third part",
+                    "D. Fourth part"
+                ],
+                "answer": 2,
+                "explanation": "The third (horizontal) part of the duodenum passes between the SMA anteriorly and the aorta posteriorly."
+            },
+            {
+                "question": "Q11. Portocaval anastomosis at the lower end of the esophagus involves:",
+                "options": [
+                    "A. Left gastric and azygos veins",
+                    "B. Splenic and renal veins",
+                    "C. Superior mesenteric and inferior vena cava",
+                    "D. Portal vein and hepatic vein"
+                ],
+                "answer": 0,
+                "explanation": "Dilatation of this anastomosis produces esophageal varices, a repeatedly tested topic."
+            },
+            {
+                "question": "Q12. The appendix is most commonly supplied by the:",
+                "options": [
+                    "A. Right colic artery",
+                    "B. Ileocolic artery",
+                    "C. Middle colic artery",
+                    "D. Inferior mesenteric artery"
+                ],
+                "answer": 1,
+                "explanation": "The appendicular artery is a branch of the ileocolic artery."
+            },
+            {
+                "question": "Q13. The portal vein is formed by the union of the:",
+                "options": [
+                    "A. Splenic and inferior mesenteric veins",
+                    "B. Superior mesenteric and splenic veins",
+                    "C. Inferior mesenteric and left gastric veins",
+                    "D. Superior mesenteric and hepatic veins"
+                ],
+                "answer": 1,
+                "explanation": "Formation occurs behind the neck of the pancreas."
+            },
+            {
+                "question": "Q14. Which structure forms the anterior boundary of the epiploic foramen?",
+                "options": [
+                    "A. Portal vein",
+                    "B. Inferior vena cava",
+                    "C. Hepatoduodenal ligament",
+                    "D. Caudate lobe"
+                ],
+                "answer": 2,
+                "explanation": "The free edge of the lesser omentum forms the anterior boundary."
+            },
+            {
+                "question": "Q15. The ureter is crossed anteriorly by the uterine artery:",
+                "options": [
+                    "A. At the pelvic brim",
+                    "B. Near the ischial spine",
+                    "C. Close to the cervix",
+                    "D. At the ovarian fossa"
+                ],
+                "answer": 2,
+                "explanation": "\"Water under the bridge\"\u2014the ureter passes beneath the uterine artery approximately 2 cm lateral to the cervix."
+            },
+            {
+                "question": "Q16. The strongest support preventing uterine prolapse is the:",
+                "options": [
+                    "A. Round ligament",
+                    "B. Broad ligament",
+                    "C. Cardinal (transverse cervical) ligament",
+                    "D. Ovarian ligament"
+                ],
+                "answer": 2,
+                "explanation": "Cardinal ligaments provide major support to the cervix and upper vagina, a common long-answer topic."
+            },
+            {
+                "question": "Q17. The perineal body is situated between the:",
+                "options": [
+                    "A. Bladder and uterus",
+                    "B. Rectum and vagina",
+                    "C. Urethra and bladder",
+                    "D. Sacrum and coccyx"
+                ],
+                "answer": 1,
+                "explanation": "It is a fibromuscular node between the vagina and anal canal and is important in obstetrics."
+            },
+            {
+                "question": "Q18. The spleen develops from:",
+                "options": [
+                    "A. Endoderm",
+                    "B. Surface ectoderm",
+                    "C. Mesoderm",
+                    "D. Neural crest"
+                ],
+                "answer": 2,
+                "explanation": "The spleen develops from mesenchymal tissue in the dorsal mesogastrium."
+            },
+            {
+                "question": "Q19. During splenectomy, which ligament must be divided to ligate the splenic artery and vein?",
+                "options": [
+                    "A. Falciform ligament",
+                    "B. Hepatogastric ligament",
+                    "C. Splenorenal ligament",
+                    "D. Coronary ligament"
+                ],
+                "answer": 2,
+                "explanation": "The splenic vessels run within the splenorenal ligament."
+            },
+            {
+                "question": "Q20. Which pelvic organ is entirely extraperitoneal?",
+                "options": [
+                    "A. Ovary",
+                    "B. Uterus",
+                    "C. Urinary bladder",
+                    "D. Sigmoid colon"
+                ],
+                "answer": 2,
+                "explanation": "Except for its superior surface when distended, the urinary bladder lies in the extraperitoneal space. Abdomen & Pelvis (Q21\u201330)"
+            },
+            {
+                "question": "Q21. Which branch of the celiac trunk supplies the lesser curvature of the stomach?",
+                "options": [
+                    "A. Right gastroepiploic artery",
+                    "B. Left gastric artery",
+                    "C. Splenic artery",
+                    "D. Gastroduodenal artery"
+                ],
+                "answer": 1,
+                "explanation": "The left gastric artery, the smallest branch of the celiac trunk, supplies the abdominal esophagus and upper lesser curvature."
+            },
+            {
+                "question": "Q22. The uncinate process is a part of the:",
+                "options": [
+                    "A. Liver",
+                    "B. Pancreas",
+                    "C. Kidney",
+                    "D. Duodenum"
+                ],
+                "answer": 1,
+                "explanation": "The uncinate process projects from the head of the pancreas behind the superior mesenteric vessels."
+            },
+            {
+                "question": "Q23. The pain of acute appendicitis is initially referred to the umbilical region because of:",
+                "options": [
+                    "A. Somatic nerve supply",
+                    "B. T10 spinal segment",
+                    "C. L1 dermatome",
+                    "D. Genitofemoral nerve"
+                ],
+                "answer": 1,
+                "explanation": "Visceral afferent fibers from the appendix enter the spinal cord at T10."
+            },
+            {
+                "question": "Q24. Which part of the large intestine is completely covered by peritoneum?",
+                "options": [
+                    "A. Ascending colon",
+                    "B. Descending colon",
+                    "C. Sigmoid colon",
+                    "D. Rectum"
+                ],
+                "answer": 2,
+                "explanation": "The sigmoid colon has a mesentery and is intraperitoneal."
+            },
+            {
+                "question": "Q25. The bile duct joins the pancreatic duct to open into the:",
+                "options": [
+                    "A. Major duodenal papilla",
+                    "B. Minor duodenal papilla",
+                    "C. Pylorus",
+                    "D. Jejunum"
+                ],
+                "answer": 0,
+                "explanation": "Both ducts unite at the hepatopancreatic ampulla before opening into the second part of the duodenum."
+            },
+            {
+                "question": "Q26. Which ligament contains the obliterated umbilical vein?",
+                "options": [
+                    "A. Median umbilical ligament",
+                    "B. Medial umbilical ligament",
+                    "C. Ligamentum teres hepatis",
+                    "D. Ligamentum venosum"
+                ],
+                "answer": 2,
+                "explanation": "Ligamentum teres is the remnant of the left umbilical vein."
+            },
+            {
+                "question": "Q27. The pouch of Douglas is located between the:",
+                "options": [
+                    "A. Bladder and uterus",
+                    "B. Rectum and uterus",
+                    "C. Bladder and rectum",
+                    "D. Sigmoid colon and uterus"
+                ],
+                "answer": 1,
+                "explanation": "The rectouterine pouch is the lowest peritoneal recess in females."
+            },
+            {
+                "question": "Q28. Which structure passes through the deep inguinal ring?",
+                "options": [
+                    "A. Round ligament only",
+                    "B. Inferior epigastric artery",
+                    "C. Spermatic cord",
+                    "D. Femoral artery"
+                ],
+                "answer": 2,
+                "explanation": "The spermatic cord enters the inguinal canal through the deep inguinal ring."
+            },
+            {
+                "question": "Q29. Which organ lies directly anterior to the left kidney?",
+                "options": [
+                    "A. Liver",
+                    "B. Spleen",
+                    "C. Gallbladder",
+                    "D. Ascending colon"
+                ],
+                "answer": 1,
+                "explanation": "The spleen, stomach, pancreas, and left colic flexure are related to the anterior surface of the left kidney."
+            },
+            {
+                "question": "Q30. The portal vein lies:",
+                "options": [
+                    "A. Posterior to the common bile duct and hepatic artery",
+                    "B. Anterior to the hepatic artery",
+                    "C. Lateral to the common bile duct",
+                    "D. Within the falciform ligament"
+                ],
+                "answer": 0,
+                "explanation": "In the hepatoduodenal ligament, the portal vein is posterior, while the bile duct and hepatic artery lie anterior. Lower Limb (Q31\u201340)"
+            },
+            {
+                "question": "Q31. The femoral artery is a continuation of the:",
+                "options": [
+                    "A. External iliac artery",
+                    "B. Internal iliac artery",
+                    "C. Common iliac artery",
+                    "D. Inferior epigastric artery"
+                ],
+                "answer": 0,
+                "explanation": "The external iliac artery becomes the femoral artery after passing beneath the inguinal ligament."
+            },
+            {
+                "question": "Q32. The strongest ligament of the hip joint is the:",
+                "options": [
+                    "A. Pubofemoral ligament",
+                    "B. Ischiofemoral ligament",
+                    "C. Iliofemoral ligament",
+                    "D. Ligament of head of femur"
+                ],
+                "answer": 2,
+                "explanation": "The iliofemoral (Y-shaped) ligament is the strongest ligament in the human body."
+            },
+            {
+                "question": "Q33. Injury to the common peroneal nerve most commonly results in:",
+                "options": [
+                    "A. Foot drop",
+                    "B. Wrist drop",
+                    "C. Claw hand",
+                    "D. Trendelenburg gait"
+                ],
+                "answer": 0,
+                "explanation": "Paralysis of dorsiflexors causes foot drop."
+            },
+            {
+                "question": "Q34. The patellar reflex primarily tests:",
+                "options": [
+                    "A. L2\u2013L4",
+                    "B. L4\u2013S1",
+                    "C. S1\u2013S2",
+                    "D. L1\u2013L2"
+                ],
+                "answer": 0,
+                "explanation": "The reflex is mediated mainly through the femoral nerve (L2\u2013L4)."
+            },
+            {
+                "question": "Q35. Which muscle is supplied by the superior gluteal nerve?",
+                "options": [
+                    "A. Gluteus maximus",
+                    "B. Piriformis",
+                    "C. Gluteus medius",
+                    "D. Obturator internus"
+                ],
+                "answer": 2,
+                "explanation": "Gluteus medius, minimus, and tensor fasciae latae receive the superior gluteal nerve."
+            },
+            {
+                "question": "Q36. The artery most commonly palpated behind the medial malleolus is the:",
+                "options": [
+                    "A. Dorsalis pedis artery",
+                    "B. Posterior tibial artery",
+                    "C. Fibular artery",
+                    "D. Anterior tibial artery"
+                ],
+                "answer": 1,
+                "explanation": "Posterior tibial pulse is palpated midway between the medial malleolus and Achilles tendon."
+            },
+            {
+                "question": "Q37. Which muscle forms the floor of the femoral triangle?",
+                "options": [
+                    "A. Sartorius",
+                    "B. Adductor longus",
+                    "C. Iliopsoas",
+                    "D. Rectus femoris"
+                ],
+                "answer": 2,
+                "explanation": "Iliopsoas and pectineus contribute to the floor."
+            },
+            {
+                "question": "Q38. Trendelenburg gait is caused by paralysis of:",
+                "options": [
+                    "A. Gluteus maximus",
+                    "B. Gluteus medius",
+                    "C. Adductor magnus",
+                    "D. Piriformis"
+                ],
+                "answer": 1,
+                "explanation": "Weakness of gluteus medius leads to dropping of the pelvis on the opposite side."
+            },
+            {
+                "question": "Q39. Which structure passes through the adductor hiatus?",
+                "options": [
+                    "A. Great saphenous vein",
+                    "B. Femoral artery",
+                    "C. Obturator nerve",
+                    "D. Femoral nerve"
+                ],
+                "answer": 1,
+                "explanation": "The femoral artery becomes the popliteal artery after passing through the adductor hiatus."
+            },
+            {
+                "question": "Q40. The calcaneal (Achilles) tendon is formed by:",
+                "options": [
+                    "A. Soleus only",
+                    "B. Gastrocnemius only",
+                    "C. Gastrocnemius and soleus",
+                    "D. Tibialis posterior and soleus"
+                ],
+                "answer": 2,
+                "explanation": "The Achilles tendon is formed by the combined tendons of gastrocnemius and soleus. It is an important clinical topic in KNRUHS. Concerned Systemic Histology (Q41\u201346)"
+            },
+            {
+                "question": "Q41. Which histological feature is characteristic of the adrenal cortex?",
+                "options": [
+                    "A. Chromaffin cells",
+                    "B. Three distinct cortical zones",
+                    "C. Thyroid follicles",
+                    "D. Hassall's corpuscles"
+                ],
+                "answer": 1,
+                "explanation": "The adrenal cortex consists of zona glomerulosa, zona fasciculata, and zona reticularis, a commonly tested histology topic."
+            },
+            {
+                "question": "Q42. Which layer of the duodenum contains Brunner's glands?",
+                "options": [
+                    "A. Mucosa",
+                    "B. Muscularis mucosae",
+                    "C. Submucosa",
+                    "D. Serosa"
+                ],
+                "answer": 2,
+                "explanation": "Brunner's glands are unique to the duodenum and secrete alkaline mucus."
+            },
+            {
+                "question": "Q43. Which liver cell is responsible for storing vitamin A?",
+                "options": [
+                    "A. Kupffer cell",
+                    "B. Hepatocyte",
+                    "C. Ito (stellate) cell",
+                    "D. Cholangiocyte"
+                ],
+                "answer": 2,
+                "explanation": "Ito cells store vitamin A and play a role in hepatic fibrosis."
+            },
+            {
+                "question": "Q44. Which epithelial lining is present in the gallbladder?",
+                "options": [
+                    "A. Stratified squamous",
+                    "B. Transitional",
+                    "C. Simple columnar with microvilli",
+                    "D. Pseudostratified ciliated"
+                ],
+                "answer": 2,
+                "explanation": "The gallbladder is lined by absorptive simple columnar epithelium with microvilli."
+            },
+            {
+                "question": "Q45. Which histological feature distinguishes the ileum from the jejunum?",
+                "options": [
+                    "A. Circular folds",
+                    "B. Brunner's glands",
+                    "C. Peyer's patches",
+                    "D. Goblet cells"
+                ],
+                "answer": 2,
+                "explanation": "Aggregated lymphoid nodules (Peyer's patches) are characteristic of the ileum."
+            },
+            {
+                "question": "Q46. Which nephron segment has the greatest number of mitochondria?",
+                "options": [
+                    "A. Thin descending limb",
+                    "B. Thick ascending limb",
+                    "C. Proximal convoluted tubule",
+                    "D. Collecting duct"
+                ],
+                "answer": 2,
+                "explanation": "The PCT has abundant mitochondria due to its high energy requirement for active transport. Concerned Embryology (Q47\u201352)"
+            },
+            {
+                "question": "Q47. Congenital diaphragmatic hernia most commonly results from failure of fusion of:",
+                "options": [
+                    "A. Septum transversum",
+                    "B. Pleuroperitoneal membrane",
+                    "C. Dorsal mesentery",
+                    "D. Body wall musculature"
+                ],
+                "answer": 1,
+                "explanation": "Failure of pleuroperitoneal membrane closure causes a posterolateral (Bochdalek) hernia, a frequently tested embryology concept."
+            },
+            {
+                "question": "Q48. The midgut communicates with the yolk sac through the:",
+                "options": [
+                    "A. Allantois",
+                    "B. Vitelline duct",
+                    "C. Urachus",
+                    "D. Umbilical vein"
+                ],
+                "answer": 1,
+                "explanation": "Persistence of the vitelline duct may result in Meckel's diverticulum."
+            },
+            {
+                "question": "Q49. Physiological herniation of the midgut occurs during the:",
+                "options": [
+                    "A. 4th week",
+                    "B. 6th week",
+                    "C. 10th week",
+                    "D. 14th week"
+                ],
+                "answer": 1,
+                "explanation": "Rapid intestinal growth causes temporary herniation into the umbilical cord during the 6th week."
+            },
+            {
+                "question": "Q50. Rotation of the midgut totals:",
+                "options": [
+                    "A. 90\u00b0",
+                    "B. 180\u00b0",
+                    "C. 270\u00b0",
+                    "D. 360\u00b0"
+                ],
+                "answer": 2,
+                "explanation": "The midgut rotates 270\u00b0 counterclockwise around the superior mesenteric artery."
+            },
+            {
+                "question": "Q51. The liver develops from the:",
+                "options": [
+                    "A. Dorsal pancreatic bud",
+                    "B. Hepatic diverticulum",
+                    "C. Midgut loop",
+                    "D. Septum transversum"
+                ],
+                "answer": 1,
+                "explanation": "The hepatic diverticulum arises from the foregut endoderm."
+            },
+            {
+                "question": "Q52. Which congenital anomaly results from failure of closure of the urachus?",
+                "options": [
+                    "A. Meckel's diverticulum",
+                    "B. Umbilical fistula",
+                    "C. Urachal fistula",
+                    "D. Omphalocele"
+                ],
+                "answer": 2,
+                "explanation": "A persistent urachus connects the urinary bladder with the umbilicus. General Anatomy & Genetics (Q53\u201356)"
+            },
+            {
+                "question": "Q53. A secondary center of ossification first appears in:",
+                "options": [
+                    "A. Diaphysis",
+                    "B. Epiphysis",
+                    "C. Periosteum",
+                    "D. Metaphysis"
+                ],
+                "answer": 1,
+                "explanation": "Secondary ossification centers develop in the epiphyses after birth. Epiphyses are a recurring PYQ topic."
+            },
+            {
+                "question": "Q54. Lyon's hypothesis explains:",
+                "options": [
+                    "A. Crossing over",
+                    "B. X-chromosome inactivation",
+                    "C. Nondisjunction",
+                    "D. Genomic imprinting"
+                ],
+                "answer": 1,
+                "explanation": "Lyonization refers to random inactivation of one X chromosome in females."
+            },
+            {
+                "question": "Q55. Which syndrome is associated with Trisomy 13?",
+                "options": [
+                    "A. Down syndrome",
+                    "B. Edwards syndrome",
+                    "C. Patau syndrome",
+                    "D. Turner syndrome"
+                ],
+                "answer": 2,
+                "explanation": "Patau syndrome results from trisomy of chromosome 13."
+            },
+            {
+                "question": "Q56. A sesamoid bone develops within:",
+                "options": [
+                    "A. Muscle belly",
+                    "B. Tendon",
+                    "C. Ligament",
+                    "D. Periosteum"
+                ],
+                "answer": 1,
+                "explanation": "The patella is the largest sesamoid bone and develops within the quadriceps tendon. AETCOM (Q57\u201358)"
+            },
+            {
+                "question": "Q57. Before obtaining consent for organ donation, the physician must ensure:",
+                "options": [
+                    "A. Financial agreement",
+                    "B. Voluntary informed consent",
+                    "C. Family approval alone",
+                    "D. Court order in every case"
+                ],
+                "answer": 1,
+                "explanation": "Ethical organ donation requires informed, voluntary consent. Organ donation ethics are emphasized in the PYQs."
+            },
+            {
+                "question": "Q58. Which ethical principle requires the physician to act in the patient's best interest?",
+                "options": [
+                    "A. Justice",
+                    "B. Beneficence",
+                    "C. Autonomy",
+                    "D. Confidentiality"
+                ],
+                "answer": 1,
+                "explanation": "Beneficence obliges healthcare professionals to promote the patient's welfare. Integrated High-Yield Clinical Anatomy (Q59\u201360)"
+            },
+            {
+                "question": "Q59. A fracture of the neck of the femur most commonly endangers the blood supply from the:",
+                "options": [
+                    "A. Obturator artery",
+                    "B. Medial circumflex femoral artery",
+                    "C. Inferior gluteal artery",
+                    "D. Lateral circumflex femoral artery"
+                ],
+                "answer": 1,
+                "explanation": "The medial circumflex femoral artery supplies most of the femoral head in adults."
+            },
+            {
+                "question": "Q60. During surgery for portal hypertension, a surgeon ligates veins around the lower esophagus. Which portal tributary is directly involved?",
+                "options": [
+                    "A. Splenic vein",
+                    "B. Left gastric vein",
+                    "C. Inferior mesenteric vein",
+                    "D. Cystic vein"
+                ],
+                "answer": 1,
+                "explanation": "The left gastric vein participates in the portosystemic anastomosis at the lower end of the esophagus, making it clinically significant in esophageal varices"
+            }
+        ];
+
         // User answers track state: null = unanswered/skipped, number = chosen option index
-        let userAnswers = new Array(quizData.length).fill(null);
+        let currentPaper = 1;
+        let currentQuizData = quizData;
+        let userAnswers = new Array(currentQuizData.length).fill(null);
         let currentQuestionIndex = 0;
 
         // DOM Elements
@@ -795,16 +1517,18 @@
         const restartBtn = document.getElementById('restart-btn');
 
         function loadQuestion() {
-            const currentData = quizData[currentQuestionIndex];
+            const currentData = currentQuizData[currentQuestionIndex];
             const savedAnswer = userAnswers[currentQuestionIndex];
 
             // Progress Header
-            progressText.textContent = `${currentQuestionIndex + 1} / ${quizData.length}`;
+            let optBadge = currentData.isOptional ? ' <span style="color:#ea580c; font-size:0.75rem; background:#ffedd5; padding:2px 6px; border-radius:8px; margin-left:4px;">Optional</span>' : '';
+            document.getElementById('paper-title').textContent = `Paper ${currentPaper}`;
+            progressText.innerHTML = ` - ${currentQuestionIndex + 1} / ${currentQuizData.length}${optBadge}`;
             questionText.textContent = currentData.question;
 
             // Nav Button States
             prevBtn.disabled = (currentQuestionIndex === 0);
-            nextBtn.textContent = (currentQuestionIndex === quizData.length - 1) ? "Finish" : "Next";
+            nextBtn.textContent = (currentQuestionIndex === currentQuizData.length - 1) ? "Finish" : "Next";
 
             // Render Options
             optionsContainer.innerHTML = '';
@@ -830,7 +1554,7 @@
         }
 
         function renderAnswerState(selectedIndex) {
-            const currentData = quizData[currentQuestionIndex];
+            const currentData = currentQuizData[currentQuestionIndex];
             const optionButtons = optionsContainer.children;
 
             // Disable further clicks
@@ -862,7 +1586,7 @@
         });
 
         skipBtn.addEventListener('click', () => {
-            if (currentQuestionIndex < quizData.length - 1) {
+            if (currentQuestionIndex < currentQuizData.length - 1) {
                 currentQuestionIndex++;
                 loadQuestion();
             } else {
@@ -871,7 +1595,7 @@
         });
 
         nextBtn.addEventListener('click', () => {
-            if (currentQuestionIndex < quizData.length - 1) {
+            if (currentQuestionIndex < currentQuizData.length - 1) {
                 currentQuestionIndex++;
                 loadQuestion();
             } else {
@@ -883,36 +1607,136 @@
             let correct = 0;
             let wrong = 0;
             let skipped = 0;
+            
+            let optCorrect = 0;
+            let optWrong = 0;
+            let optSkipped = 0;
 
             userAnswers.forEach((ans, idx) => {
+                const isOpt = currentQuizData[idx].isOptional;
                 if (ans === null) {
-                    skipped++;
-                } else if (ans === quizData[idx].answer) {
-                    correct++;
+                    if (isOpt) optSkipped++; else skipped++;
+                } else if (ans === currentQuizData[idx].answer) {
+                    if (isOpt) optCorrect++; else correct++;
                 } else {
-                    wrong++;
+                    if (isOpt) optWrong++; else wrong++;
                 }
             });
 
             quizView.style.display = 'none';
-            summaryView.classList.add('visible');
+            summaryView.style.display = 'flex';
 
-            const attempted = correct + wrong;
-            const accuracy = attempted > 0 ? Math.round((correct / quizData.length) * 100) : 0;
+            // Manage buttons based on currentPaper
+            const buttonContainer = document.getElementById('summary-buttons');
+            if (buttonContainer) {
+                if (currentPaper === 1) {
+                    buttonContainer.innerHTML = `
+                        <button class="btn" id="paper2-btn" style="width: 100%; padding: 14px; margin-bottom: 10px; background-color: #059669;">Proceed to Paper 2 MCQs</button>
+                        <button class="btn btn-secondary" id="restart-btn" style="width: 100%; padding: 14px;">Restart Paper 1</button>
+                    `;
+                } else {
+                    buttonContainer.innerHTML = `
+                        <button class="btn" id="restart-btn" style="width: 100%; padding: 14px; margin-bottom: 10px;">Restart Paper 2</button>
+                        <button class="btn btn-secondary" id="paper1-btn" style="width: 100%; padding: 14px;">Back to Paper 1</button>
+                    `;
+                }
+                
+                // Re-bind listeners for newly created buttons
+                const p2Btn = document.getElementById('paper2-btn');
+                if (p2Btn) {
+                    p2Btn.addEventListener('click', () => {
+                        currentPaper = 2;
+                        currentQuizData = paper2Data;
+                        userAnswers = new Array(currentQuizData.length).fill(null);
+                        currentQuestionIndex = 0;
+                        summaryView.style.display = 'none';
+                        quizView.style.display = 'block';
+                        loadQuestion();
+                    });
+                }
+                
+                const p1Btn = document.getElementById('paper1-btn');
+                if (p1Btn) {
+                    p1Btn.addEventListener('click', () => {
+                        currentPaper = 1;
+                        currentQuizData = quizData;
+                        userAnswers = new Array(currentQuizData.length).fill(null);
+                        currentQuestionIndex = 0;
+                        summaryView.style.display = 'none';
+                        quizView.style.display = 'block';
+                        loadQuestion();
+                    });
+                }
+                
+                document.getElementById('restart-btn').addEventListener('click', () => {
+                    userAnswers = new Array(currentQuizData.length).fill(null);
+                    currentQuestionIndex = 0;
+                    summaryView.style.display = 'none';
+                    quizView.style.display = 'block';
+                    loadQuestion();
+                });
+            }
+
+            let mandatoryCount = currentQuizData.filter(q => !q.isOptional).length;
+            if (mandatoryCount === 0) mandatoryCount = currentQuizData.length;
+            const accuracy = Math.round((correct / mandatoryCount) * 100) || 0;
 
             scorePercentage.textContent = `${accuracy}%`;
             correctCountEl.textContent = correct;
             wrongCountEl.textContent = wrong;
             skippedCountEl.textContent = skipped;
+            
+            const optContainer = document.getElementById('optional-stats-container');
+            if (optContainer) {
+                const optAttempted = optCorrect + optWrong;
+                if (currentPaper === 1 && optAttempted > 0) {
+                    optContainer.style.display = 'block';
+                    document.getElementById('opt-attempted').textContent = optAttempted;
+                    document.getElementById('opt-correct').textContent = optCorrect;
+                    const optTotal = optAttempted + optSkipped;
+                    const optScore = optTotal > 0 ? Math.round((optCorrect / optTotal) * 100) : 0;
+                    document.getElementById('opt-score').textContent = `${optScore}%`;
+                } else {
+                    optContainer.style.display = 'none';
+                }
+            }
         }
 
         restartBtn.addEventListener('click', () => {
-            userAnswers = new Array(quizData.length).fill(null);
+            userAnswers = new Array(currentQuizData.length).fill(null);
             currentQuestionIndex = 0;
-            summaryView.classList.remove('visible');
+            summaryView.style.display = 'none';
             quizView.style.display = 'block';
             loadQuestion();
         });
+
+        // Add Paper 2 button logic if it exists
+        const paper2Btn = document.getElementById('paper2-btn');
+        if (paper2Btn) {
+            paper2Btn.addEventListener('click', () => {
+                currentPaper = 2;
+                currentQuizData = paper2Data;
+                userAnswers = new Array(currentQuizData.length).fill(null);
+                currentQuestionIndex = 0;
+                summaryView.style.display = 'none';
+                quizView.style.display = 'block';
+                loadQuestion();
+            });
+        }
+        
+        // Add Paper 1 return button logic if it exists
+        const paper1Btn = document.getElementById('paper1-btn');
+        if (paper1Btn) {
+            paper1Btn.addEventListener('click', () => {
+                currentPaper = 1;
+                currentQuizData = quizData;
+                userAnswers = new Array(currentQuizData.length).fill(null);
+                currentQuestionIndex = 0;
+                summaryView.style.display = 'none';
+                quizView.style.display = 'block';
+                loadQuestion();
+            });
+        }
 
         // Initialize quiz
         loadQuestion();
